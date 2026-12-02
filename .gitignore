@@ -17,3 +17,6 @@ __pycache__/
 
 # Pesos de modelos treinados (arquivos grandes, gerados pelos experimentos 21 e 22)
 checkpoints/
+
+# Datasets baixados em tempo de execução (Sprint 6)
+data/sms_spam_collection.tsv

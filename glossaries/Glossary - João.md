@@ -1106,3 +1106,147 @@
 - **Exemplo conceitual:** `torch.save(modelo.state_dict(), "modelo.pth")` seguido, em uma sessão nova, de `modelo_novo = GPTModel(...); modelo_novo.load_state_dict(torch.load("modelo.pth"))` reproduz exatamente o mesmo modelo treinado, pronto para gerar texto sem precisar re-treinar.
 
 ---
+
+# Glossário — Capítulo 6: Fine-Tuning for Classification
+
+---
+
+### 1. Fine-Tuning
+
+- **Tradução:** Ajuste fino
+- **Definição:** Continuar o treinamento de um modelo que já passou por uma fase anterior de treinamento (pré-treinamento ou um fine-tuning anterior), ajustando seus pesos para uma tarefa nova e mais específica, em vez de treinar um modelo do zero.
+- **Funcionalidade:** É o que torna um LLM genérico (que só sabe prever o próximo token) útil para tarefas concretas — classificar, seguir instruções, responder perguntas — sem o custo de um pré-treinamento completo; o modelo já parte de uma representação da linguagem e só precisa se especializar.
+- **Relação com outros conceitos:** Guarda-chuva que cobre tanto o *classification fine-tuning* (Entregáveis 3/4, abaixo) quanto o *instruction fine-tuning* (Entregável 5, Laura); nos dois casos o mecanismo de treino é o mesmo loop de `src/treino.py`/`src/classificacao.py` (zero_grad → perda → backward → otimizador.step()), só a tarefa e a perda mudam.
+- **Exemplo conceitual:** O mesmo `GPTModel` que, na Sprint 5, era treinado para prever o próximo token de "The Verdict", é reaproveitado nesta Sprint para decidir se uma mensagem SMS é spam — sem reconstruir a arquitetura, só ajustando o que vem a seguir neste glossário (pesos pré-treinados, camada de saída, congelamento).
+
+---
+
+### 2. Pretrained Weights
+
+- **Tradução:** Pesos pré-treinados
+- **Definição:** Os parâmetros de um modelo já treinado em uma tarefa anterior (aqui, previsão do próximo token sobre um corpus grande) — o ponto de partida do fine-tuning, em vez de pesos aleatórios.
+- **Funcionalidade:** Carregar pesos pré-treinados é o que torna o fine-tuning rápido e eficaz: o modelo já chega "sabendo" gramática, semântica e padrões gerais da linguagem; só a camada de saída e poucos blocos finais precisam se adaptar à tarefa nova.
+- **Relação com outros conceitos:** Entregável 2 da Sprint 6 (Laura, `src/pretrained.py`, ainda em implementação) — baixa os pesos oficiais do GPT-2 (124M) e os copia para dentro do `GPTModel` desta equipe. Enquanto esse módulo não existe, `experiments/_modelo_pretreinado.py` (ponte entre os dois blocos, no mesmo espírito do `_modelos_para_geracao.py` da Sprint 4) usa pesos aleatórios como substituto, para que o fine-tuning de classificação (Entregáveis 3/4) não fique bloqueado.
+- **Exemplo conceitual:** No `exp23` (23.5) deste projeto, a acurácia de validação ANTES do fine-tuning é de apenas 45,6% — próxima do acaso (50% num dataset balanceado) porque o modelo usado ainda tem pesos aleatórios, não pré-treinados; com pesos pré-treinados reais, essa acurácia inicial tende a ser bem mais alta, já que a representação da linguagem já existe antes mesmo de qualquer fine-tuning.
+
+---
+
+### 3. Transfer Learning
+
+- **Tradução:** Aprendizado por transferência
+- **Definição:** Estratégia de aprendizado de máquina em que o conhecimento adquirido ao resolver um problema (aqui, modelar linguagem) é reaproveitado para resolver um problema diferente, mas relacionado (classificar texto, seguir instruções).
+- **Funcionalidade:** Justifica, na teoria, por que carregar pesos pré-treinados (acima) funciona: representações aprendidas durante o pré-treinamento — estrutura sintática, relações semânticas entre palavras — não são específicas da tarefa de "prever o próximo token", e por isso se transferem para tarefas de classificação ou de seguir instruções.
+- **Relação com outros conceitos:** *Fine-tuning* é a técnica concreta pela qual o *transfer learning* é realizado neste projeto; sem pesos pré-treinados (ver acima), não há nada para "transferir" — o fine-tuning se reduziria a treinar do zero uma arquitetura pequena.
+- **Exemplo conceitual:** Da mesma forma que um modelo de visão computacional pré-treinado em milhões de fotos genéricas transfere bordas e texturas para uma tarefa nova de classificar raios-X, o `GPTModel` desta equipe transfere sua noção de estrutura de frase (aprendida prevendo o próximo token) para decidir se uma frase tem "cara" de spam.
+
+---
+
+### 4. Classification Fine-Tuning
+
+- **Tradução:** Ajuste fino para classificação
+- **Definição:** Adaptação de um modelo de linguagem para produzir, em vez de uma distribuição sobre todo o vocabulário, uma distribuição sobre um pequeno conjunto fixo de classes (aqui, `spam`/`ham`) — a abordagem implementada neste bloco (Entregáveis 3 e 4).
+- **Funcionalidade:** Reaproveita a representação de linguagem já aprendida pelo `GPTModel` para uma tarefa de classificação de textos, trocando apenas a camada de saída e destravando poucos parâmetros — muito mais barato que treinar um classificador de texto do zero.
+- **Relação com outros conceitos:** Implementada em `src/classificacao.py` (`adaptar_para_classificacao`, `treinar_classificador`); usa o SMS Spam Collection (`baixar_dataset_spam`/`carregar_exemplos_spam`), balanceado (`balancear_dataset_spam`) e dividido 70/10/20 (`dividir_dataset_spam`); depende de *Classification Head* e *Frozen Layers* (abaixo) para a adaptação do modelo, e de *Classification Accuracy* para a avaliação.
+- **Exemplo conceitual:** No `exp23`, o mesmo `GPTModel` reduzido (3.320.386 parâmetros) passa de uma acurácia de validação de 45,6% (cabeça de classificação ainda não treinada) para 95,0% após 10 épocas de classification fine-tuning — e, no `exp24`, atinge 89,0% de acurácia sobre um conjunto de TESTE nunca visto durante o treino.
+
+---
+
+### 5. Instruction Fine-Tuning
+
+- **Tradução:** Ajuste fino por instrução
+- **Definição:** Adaptação de um modelo pré-treinado para interpretar instruções em linguagem natural e produzir respostas compatíveis com o que foi pedido, em vez de só continuar o texto de entrada ou escolher entre um número fixo de classes.
+- **Funcionalidade:** É o que aproxima um LLM de um assistente conversacional: depois do instruction fine-tuning, o modelo passa a reconhecer o "formato" instrução → resposta e a produzir texto relevante à instrução, não apenas estatisticamente provável de vir a seguir.
+- **Relação com outros conceitos:** Entregável 5 desta Sprint (Laura, ainda em implementação) — diferente do *classification fine-tuning* (acima), a saída não é uma classe fixa, mas texto gerado livremente; por isso reaproveita o loop de geração de texto da Sprint 4/5 (`gerar_texto`/`treinar_modelo`), adaptado para o formato de *instruction dataset* (abaixo), em vez do loop de classificação deste bloco.
+- **Exemplo conceitual:** Em vez de classificar "Resuma o texto: O gato subiu no telhado..." como spam/ham, um modelo com instruction fine-tuning aprende a gerar algo como "O gato subiu no telhado." — uma resposta que cumpre a instrução, não uma categoria entre duas.
+
+---
+
+### 6. Classification Head
+
+- **Tradução:** Cabeça de classificação
+- **Definição:** A camada de saída de um modelo adaptado para classificação — aqui, uma `nn.Linear(emb_dim, num_classes)` que substitui a `out_head` original do `GPTModel` (`emb_dim -> vocab_size`, usada para prever o próximo token).
+- **Funcionalidade:** É o único componente verdadeiramente NOVO do classification fine-tuning: nasce com pesos aleatórios e é o que, junto com os *frozen layers* (abaixo), aprende a mapear a representação interna do modelo (já rica em estrutura de linguagem) para as duas classes da tarefa (`spam`/`ham`).
+- **Relação com outros conceitos:** Criada dentro de `adaptar_para_classificacao` (`src/classificacao.py`); como é recém-criada, já nasce com `requires_grad=True` (treinável), ao contrário de todo o resto do modelo, que é congelado antes dela ser instalada (ver *Frozen Layers*). Opera sobre os logits da ÚLTIMA posição da sequência (`logits_do_ultimo_token`), já que a máscara causal garante que só essa posição "viu" a mensagem inteira.
+- **Exemplo conceitual:** No `exp23` (23.3), a troca de `out_head` (antes `Linear(64, 50257)`, para prever entre 50.257 tokens) por uma `Linear(64, 2)` (prever entre `spam`/`ham`) é exatamente a instalação da classification head — e é uma das poucas peças (junto ao último bloco e à `LayerNorm` final) que efetivamente aprendem durante o treino.
+
+---
+
+### 7. Frozen Layers
+
+- **Tradução:** Camadas congeladas
+- **Definição:** Parâmetros de um modelo marcados com `requires_grad=False`, impedindo que o otimizador os atualize durante o `backward()`/`step()` — eles continuam participando do forward normalmente, só não aprendem mais nada.
+- **Funcionalidade:** Reduz drasticamente o custo do fine-tuning (menos gradientes para calcular e guardar) e evita que a representação de linguagem já aprendida no pré-treinamento seja destruída por um treino curto e com poucos dados rotulados (como o SMS Spam Collection, de ~1.500 mensagens após o balanceamento).
+- **Relação com outros conceitos:** Implementado em `adaptar_para_classificacao` (`src/classificacao.py`): primeiro, `requires_grad = False` em TODOS os parâmetros; depois, a nova *classification head* (acima) e os últimos `camadas_treinaveis` `TransformerBlock`s + a `LayerNorm` final são destravados de volta (`requires_grad = True`) — são as camadas mais perto da saída, logo as que mais precisam se ajustar à tarefa nova. O complemento direto de *Trainable Parameters* (abaixo).
+- **Exemplo conceitual:** No `exp23` (23.3), com `camadas_treinaveis=2` sobre um modelo de 2 blocos, praticamente todo o modelo fica congelado — só a `LayerNorm` final, os 2 `TransformerBlock`s e a nova cabeça ficam treináveis, e mesmo assim isso já é 100% dos blocos (porque o modelo reduzido só tem 2); num modelo de 12 camadas como o GPT-2 real, a mesma configuração congelaria 10 dos 12 blocos.
+
+---
+
+### 8. Trainable Parameters
+
+- **Tradução:** Parâmetros treináveis
+- **Definição:** Os parâmetros de um modelo com `requires_grad=True` — os únicos que o otimizador de fato atualiza a cada `step()`; o complemento dos *Frozen Layers* (acima).
+- **Funcionalidade:** Quantificam, em números concretos, o quão "barato" é o fine-tuning: quanto menor a fração treinável, menos memória e tempo o treino consome por passo — ainda que o forward completo continue passando por todos os parâmetros, congelados ou não.
+- **Relação com outros conceitos:** Calculados por `parametros_treinaveis` (`src/classificacao.py`), que soma `p.numel()` só dos parâmetros com `p.requires_grad`; o otimizador do `exp23`/`exp24` (`torch.optim.AdamW`) é construído apenas com esse subconjunto (`(p for p in modelo.parameters() if p.requires_grad)`), para não desperdiçar memória de estado do Adam em parâmetros que nunca mudam.
+- **Exemplo conceitual:** No `exp23` (23.3), de 3.320.386 parâmetros totais, apenas 99.842 (3,0%) são treináveis — a *classification head* nova, o último TransformerBlock e a `LayerNorm` final; os outros 97% (embeddings e o restante da arquitetura) permanecem exatamente como estavam antes do fine-tuning.
+
+---
+
+### 9. Supervised Fine-Tuning
+
+- **Tradução:** Ajuste fino supervisionado
+- **Definição:** Fine-tuning realizado sobre um conjunto de dados rotulado (cada entrada vem com a resposta/classe correta esperada), em oposição ao pré-treinamento, que é auto-supervisionado (o "rótulo" de cada exemplo é o próprio texto deslocado em uma posição, sem anotação humana).
+- **Funcionalidade:** É a categoria geral em que se encaixam TANTO o *classification fine-tuning* (rótulo = `spam`/`ham`, fornecido no SMS Spam Collection) QUANTO o *instruction fine-tuning* (rótulo = a resposta esperada para cada instrução); em ambos os casos, alguém (um anotador humano, ou uma coleção pública como o SMS Spam Collection) precisou fornecer a resposta certa de antemão.
+- **Relação com outros conceitos:** Contrasta diretamente com o pré-treinamento da Sprint 5 (`src/treino.py`, seção 5.2), onde o "rótulo" de cada posição é gerado automaticamente pela própria janela deslizante (Sprint 2), sem nenhuma anotação externa — daí "auto-supervisionado".
+- **Exemplo conceitual:** No `exp23`, cada mensagem do SMS Spam Collection já vem com seu rótulo (`ham` ou `spam`) definido por quem construiu o dataset original — é esse rótulo, não um padrão descoberto automaticamente no texto, que a cross-entropy do classificador tenta acertar.
+
+---
+
+### 10. Instruction Dataset
+
+- **Tradução:** Conjunto de dados de instruções
+- **Definição:** Conjunto de exemplos estruturados como (instrução, entrada opcional, resposta esperada), usado para o *instruction fine-tuning* (acima) — por exemplo, `{"instruction": "Resuma o texto a seguir", "input": "...", "output": "..."}`.
+- **Funcionalidade:** Ensina o modelo não só o CONTEÚDO das respostas, mas o PADRÃO de responder a uma instrução — reconhecer onde termina o pedido e começar a produzir uma resposta nesse formato, em vez de simplesmente continuar o texto da instrução como faria um modelo só pré-treinado.
+- **Relação com outros conceitos:** Entregável 5 desta Sprint (Laura); análogo, na estrutura, ao conjunto rotulado usado no *classification fine-tuning* (instrução/entrada/resposta em vez de texto/rótulo), mas com uma saída de texto livre em vez de uma classe fixa — por isso reaproveita o `DataLoader` com padding (como o `SpamDataset` deste bloco) e também a geração de texto da Sprint 4, não a classificação.
+- **Exemplo conceitual:** Um item típico seria `{"instruction": "Classifique a mensagem como spam ou não-spam", "input": "Ganhe dinheiro fácil, clique aqui!", "output": "spam"}` — note que a MESMA tarefa de classificação deste bloco poderia, em princípio, ser reformulada como um exemplo de instruction dataset; a diferença está em COMO o modelo é treinado e avaliado, não necessariamente na tarefa final.
+
+---
+
+### 11. Training Batch
+
+- **Tradução:** Lote de treinamento
+- **Definição:** Um subconjunto de exemplos processado em conjunto por iteração do loop de treino — aqui, um tensor de forma `(batch_size, max_length)` com várias mensagens já tokenizadas e preenchidas (padding), mais o vetor de rótulos correspondente `(batch_size,)`.
+- **Funcionalidade:** Processar vários exemplos de uma vez (em vez de um a um) aproveita a paralelização de GPU/CPU do PyTorch e produz um gradiente mais estável do que o de um único exemplo; o `batch_size` é um dos parâmetros que mais afeta o tempo de treino e o uso de memória.
+- **Relação com outros conceitos:** Montado por `criar_dataloaders_spam` (`src/classificacao.py`), que usa o `DataLoader` do PyTorch sobre um `SpamDataset` — a mesma dupla Dataset/DataLoader da Sprint 2 (`GPTDatasetV1`/`create_dataloader_v1`), mas com um item por MENSAGEM (preenchida até `max_length`) em vez de uma janela deslizante sobre um corpus contínuo.
+- **Exemplo conceitual:** No `exp23`, com `batch_size=8` e 1.045 mensagens de treino, cada lote tem forma `(8, 64)` — 8 mensagens, cada uma preenchida (ou truncada) para exatamente 64 tokens, mais um vetor de 8 rótulos (`0` ou `1`) usado por `calcular_perda_lote_classificacao`.
+
+---
+
+### 12. Classification Accuracy
+
+- **Tradução:** Acurácia de classificação
+- **Definição:** Fração de exemplos classificados corretamente — `acertos / total` — calculada a partir do argmax dos logits da última posição de cada sequência, comparado ao rótulo verdadeiro.
+- **Funcionalidade:** É a métrica mais direta para avaliar um classificador, mas sozinha pode enganar em datasets desbalanceados (ver exemplo abaixo); por isso o Entregável 4 complementa a acurácia com precisão, revocação e F1 (ver *Response Evaluation*).
+- **Relação com outros conceitos:** Implementada em `calcular_acuracia_loader` (treino/validação, chamada a cada época dentro de `treinar_classificador`) e dentro de `avaliar_classificador` (`src/classificacao.py`), que também calcula precisão/revocação/F1 sobre o conjunto de TESTE.
+- **Exemplo conceitual:** No `exp24` (24.1), o classificador treinado atinge 89,0% de acurácia no conjunto de teste; no `exp24` (24.2), a mesma arquitetura SEM nenhum fine-tuning (cabeça ainda aleatória) atinge apenas 52,0% — próximo do acaso, já que o conjunto de teste é balanceado 50/50 entre as classes.
+
+---
+
+### 13. Evaluation Dataset
+
+- **Tradução:** Conjunto de dados de avaliação
+- **Definição:** Parte dos dados reservada exclusivamente para medir o desempenho do modelo, nunca usada para calcular gradientes nem para tomar nenhuma decisão durante o treino — inclui tanto o conjunto de VALIDAÇÃO (usado durante o treino para acompanhar o progresso) quanto o de TESTE (usado só ao final, para a avaliação definitiva).
+- **Funcionalidade:** Sem um conjunto separado do de treino, não haveria como distinguir um modelo que aprendeu um padrão geral de um que só memorizou os exemplos vistos (overfitting, já discutido no glossário da Sprint 5); o conjunto de teste, por nunca influenciar NENHUMA escolha feita durante o desenvolvimento, é a estimativa mais honesta do desempenho em dados novos.
+- **Relação com outros conceitos:** Produzido por `dividir_dataset_spam` (`src/classificacao.py`), que separa o SMS Spam Collection balanceado em treino/validação/teste (70/10/20) com uma `seed` fixa, garantindo que o mesmo conjunto de teste seja reutilizado em qualquer avaliação posterior (ver `exp24`).
+- **Exemplo conceitual:** No `exp23`/`exp24`, dos 1.494 exemplos balanceados, 1.045 vão para treino, 149 para validação (usados a cada época, dentro de `treinar_classificador`, para medir `acc_val` sem nunca fazer `backward()` sobre eles) e 300 para teste (usados só uma vez, no `exp24`, para a avaliação final com `avaliar_classificador`).
+
+---
+
+### 14. Response Evaluation
+
+- **Tradução:** Avaliação de resposta
+- **Definição:** Processo de julgar a qualidade da saída de um modelo fine-tuned frente ao que era esperado — para classificação, comparando a classe prevista com a classe verdadeira (acurácia/precisão/revocação/F1); para instruction fine-tuning, comparando o texto gerado com a resposta esperada (uma tarefa mais aberta, sem uma única "resposta certa").
+- **Funcionalidade:** Fecha o ciclo do fine-tuning: não basta treinar, é preciso medir se o ajuste realmente ensinou a tarefa — e, indo além da acurácia simples, entender QUE TIPO de erro o modelo comete (falsos positivos vs. falsos negativos, no caso da classificação).
+- **Relação com outros conceitos:** Para este bloco (classificação), implementada em `avaliar_classificador` (`src/classificacao.py`): acumula `tp`/`fp`/`tn`/`fn` sobre todo o conjunto de teste e deriva `precisao = tp/(tp+fp)`, `revocacao = tp/(tp+fn)` e `f1` (média harmônica das duas) — sem depender de `scikit-learn`, que não está entre as dependências do projeto. Para o bloco da Laura (instruction fine-tuning), a avaliação de resposta é necessariamente mais qualitativa (comparar texto gerado com texto esperado), já que não há um conjunto fixo de classes para calcular acurácia.
+- **Exemplo conceitual:** No `exp24` (24.1/24.2), o classificador treinado tem precisão 89,1% e revocação 89,7% no teste — já a linha de base sem fine-tuning tem revocação de 100% mas precisão de apenas 51,8%: ela marca TUDO como a mesma classe, "acertando" todo spam por acaso (revocação perfeita) mas errando quase a metade dos ham (precisão baixa) — exatamente o tipo de distorção que a acurácia sozinha (89,0% vs. 52,0%) não deixa visível.
+
+---

@@ -1,5 +1,5 @@
 """
-Projeto LLM — Sprints 2 a 5.
+Projeto LLM — Sprints 2 a 6.
 
 Fluxo implementado:
 
@@ -10,6 +10,7 @@ Fluxo implementado:
           -> geração autoregressiva de texto                            (Sprint 4)
           -> cross-entropy loss / perplexity -> loop de treinamento     (Sprint 5)
           -> salvamento e carregamento dos pesos                       (Sprint 5)
+          -> fine-tuning para classificação (spam/ham)                 (Sprint 6)
 
 Uso típico:
 
@@ -42,6 +43,24 @@ from .attention import (
     self_attention_simples,
 )
 from .bpe import BPETokenizerSimples, TiktokenTokenizer, obter_tokenizador_bpe
+from .classificacao import (
+    SpamDataset,
+    adaptar_para_classificacao,
+    avaliar_classificador,
+    baixar_dataset_spam,
+    balancear_dataset_spam,
+    calcular_acuracia_loader,
+    calcular_perda_lote_classificacao,
+    calcular_perda_loader_classificacao,
+    carregar_exemplos_spam,
+    classificar_texto,
+    criar_dataloaders_spam,
+    dividir_dataset_spam,
+    logits_do_ultimo_token,
+    parametros_treinaveis,
+    plotar_curvas_classificacao,
+    treinar_classificador,
+)
 from .checkpoint import (
     carregar_checkpoint,
     carregar_modelo,
@@ -182,4 +201,21 @@ __all__ = [
     "resumir_checkpoint",
     "mesmos_pesos",
     "tamanho_do_arquivo_mb",
+    # fine-tuning para classificação (Sprint 6)
+    "baixar_dataset_spam",
+    "carregar_exemplos_spam",
+    "balancear_dataset_spam",
+    "dividir_dataset_spam",
+    "SpamDataset",
+    "criar_dataloaders_spam",
+    "adaptar_para_classificacao",
+    "parametros_treinaveis",
+    "logits_do_ultimo_token",
+    "calcular_perda_lote_classificacao",
+    "calcular_perda_loader_classificacao",
+    "calcular_acuracia_loader",
+    "avaliar_classificador",
+    "treinar_classificador",
+    "classificar_texto",
+    "plotar_curvas_classificacao",
 ]
