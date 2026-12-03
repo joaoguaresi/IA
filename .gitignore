@@ -20,3 +20,4 @@ checkpoints/
 
 # Datasets baixados em tempo de execução (Sprint 6)
 data/sms_spam_collection.tsv
+data/instruction-data.json
