@@ -1197,3 +1197,461 @@ Exemplo conceitual: weight_decay=0.1 no AdamW usado para treinar o GPTModel no c
 
 
 
+Glossário Cap 06 e 07 (continuação)
+
+Alpaca
+Termo original: Alpaca (Stanford)
+Tradução/equivalente: Alpaca
+Definição: LLM de Stanford que foi um dos primeiros a publicar detalhes do seu processo de instruction fine-tuning; dá nome a um prompt style e a um dataset público de instruções.
+Função no modelo de linguagem: Seu formato de prompt é o adotado no capítulo, por ser um dos mais populares e por ter ajudado a definir a abordagem original de fine-tuning por instruções.
+Relação com outros conceitos: É um prompt template. Seu dataset é a alternativa maior ao instruction dataset do livro (Exercício 7.3). Inspira o AlpacaEval.
+Exemplo conceitual: O dataset Alpaca tem 52.002 entradas, cerca de 50 vezes o do livro. Para treinar nele, o livro sugere GPU e, se faltar memória, reduzir o batch size de 8 para 4, 2 ou 1, ou o allowed_max_length de 1.024 para 512 ou 256.
+
+Automated conversational benchmark
+Termo original: Automated conversational benchmark (AlpacaEval)
+Tradução/equivalente: Benchmark conversacional automático
+Definição: Forma de avaliação em que outro LLM, mais capaz, julga as respostas do modelo avaliado.
+Função no modelo de linguagem: Permite avaliar centenas de respostas sem o custo de leitores humanos, mantendo uma noção de qualidade conversacional.
+Relação com outros conceitos: É uma das três formas de response evaluation citadas, ao lado de benchmarks de múltipla escolha e human evaluation. O livro implementa uma versão própria com Ollama e Llama 3.
+Exemplo conceitual: O AlpacaEval usa um modelo como o GPT-4 como juiz. O livro adapta a ideia: em vez de um benchmark público, usa o próprio test set de 110 instruções.
+
+Base model e instruct model
+Termo original: Base model and instruct model
+Tradução/equivalente: Modelo base e modelo ajustado por instruções
+Definição: O base model é o resultado só do pretraining; o instruct model é a mesma arquitetura depois de passar por instruction fine-tuning.
+Função no modelo de linguagem: Mostra o ganho concreto do instruction fine-tuning: a mesma rede responde muito melhor depois do ajuste.
+Relação com outros conceitos: O base model corresponde ao foundation model do Cap. 5. A diferença entre os dois é medida por response evaluation.
+Exemplo conceitual: Com o método do livro, o Llama 3 8B base tira média 58,51 no test set; a versão instruct, 82,6. O GPT-2 medium ajustado no capítulo tira 50,32.
+
+Benchmark
+Termo original: Benchmark (MMLU)
+Tradução/equivalente: Conjunto de referência para avaliação
+Definição: Conjunto padronizado de perguntas usado para medir e comparar modelos de forma reproduzível.
+Função no modelo de linguagem: Permite comparar modelos diferentes nas mesmas condições. Benchmarks de resposta curta e múltipla escolha medem conhecimento geral.
+Relação com outros conceitos: É uma das três formas de response evaluation. Mede bem conhecimento, mas não a qualidade conversacional, o que o livro avalia com human evaluation ou avaliação automática.
+Exemplo conceitual: O MMLU (Measuring Massive Multitask Language Understanding) testa o conhecimento geral de um modelo com questões de múltipla escolha de várias áreas.
+
+Binary classification
+Termo original: Binary classification
+Tradução/equivalente: Classificação binária
+Definição: Tarefa de classificação com exatamente duas classes possíveis.
+Função no modelo de linguagem: É o tipo de tarefa do capítulo: decidir se uma mensagem é spam ou não. Define que a camada de saída precisa de apenas dois nós.
+Relação com outros conceitos: É o caso mais simples de classification fine-tuning. Admitiria um único nó de saída com outra loss function, mas o livro usa um nó por classe para manter o código geral.
+Exemplo conceitual: Saída do modelo para "Do you have time": [-3,5983; 3,9902]. O maior valor está na posição 1, e o rótulo previsto é 1 (spam).
+
+calc_accuracy_loader
+Termo original: calc_accuracy_loader
+Tradução/equivalente: Cálculo da acurácia por data loader
+Definição: Função que percorre os batches de um data loader, prevê o rótulo de cada exemplo pelo argmax do último token e devolve a fração de acertos.
+Função no modelo de linguagem: É a métrica de avaliação do classificador, usada antes, durante e depois do fine-tuning para acompanhar se o modelo está aprendendo a tarefa.
+Relação com outros conceitos: Paralela a calc_loss_loader (Cap. 5): mesma estrutura, mas conta acertos em vez de somar o loss. Aceita num_batches para estimar a accuracy em parte dos dados.
+Exemplo conceitual: Antes do fine-tuning, estimada em 10 batches: 46,25% no treino, 45,00% na validação e 48,75% no teste — praticamente o acaso.
+
+Class imbalance
+Termo original: Class imbalance
+Tradução/equivalente: Desequilíbrio de classes
+Definição: Situação em que uma classe tem muito mais exemplos do que outra no dataset.
+Função no modelo de linguagem: Pode levar o modelo a favorecer a classe majoritária e tornar a accuracy enganosa: um modelo que chutasse sempre "ham" acertaria a maioria sem aprender nada.
+Relação com outros conceitos: É corrigido no capítulo por undersampling. O apêndice B indica outras técnicas.
+Exemplo conceitual: O SMS Spam Collection tem 4.825 mensagens "ham" e 747 de spam — cerca de 6,5 vezes mais da classe majoritária.
+
+Class labels
+Termo original: Class labels
+Tradução/equivalente: Rótulos de classe
+Definição: Categorias predefinidas que um modelo de classificação pode atribuir a uma entrada, representadas como inteiros.
+Função no modelo de linguagem: Substituem o próximo token como alvo do treinamento. Na classificação, o modelo não gera texto: devolve um desses rótulos.
+Relação com outros conceitos: São os targets dos data loaders do capítulo e o que define o número de nós da classification head.
+Exemplo conceitual: balanced_df["Label"].map({"ham": 0, "spam": 1}) — o mesmo princípio de converter texto em token IDs, só que com um vocabulário de dois itens.
+
+Classification accuracy
+Termo original: Classification accuracy
+Tradução/equivalente: Acurácia de classificação
+Definição: Proporção de previsões corretas sobre o total de exemplos avaliados.
+Função no modelo de linguagem: É a medida final de qualidade do classificador, a mais fácil de interpretar. É o que se quer maximizar com o fine-tuning.
+Relação com outros conceitos: Não é diferenciável e por isso não é otimizada diretamente: o treinamento minimiza o cross entropy loss como proxy. É calculada por calc_accuracy_loader.
+Exemplo conceitual: Depois do fine-tuning, sobre os conjuntos inteiros: 97,21% no treino, 97,32% na validação e 95,67% no teste.
+
+Classification fine-tuning
+Termo original: Classification fine-tuning
+Tradução/equivalente: Ajuste fino para classificação
+Definição: Fine-tuning em que o modelo aprende a atribuir uma entre um conjunto fixo de classes a cada entrada.
+Função no modelo de linguagem: Transforma o LLM pré-treinado em um classificador especializado, que dispensa instruções e devolve só um rótulo.
+Relação com outros conceitos: Opõe-se ao instruction fine-tuning: exige menos dados e computação, mas fica restrito às classes vistas no treino. Troca a out_head por uma classification head.
+Exemplo conceitual: Com 1.045 mensagens de treino e 5 epochs, o GPT-2 small chega a 95,67% de accuracy no conjunto de teste de spam.
+
+Classification head
+Termo original: Classification head
+Tradução/equivalente: Cabeça de classificação
+Definição: Camada linear que substitui a out_head original, mapeando a representação interna do modelo para o número de classes da tarefa.
+Função no modelo de linguagem: É a peça que adapta a arquitetura à classificação. Nasce com pesos aleatórios e é a principal camada ajustada no fine-tuning.
+Relação com outros conceitos: Substitui a out_head (Cap. 4). Seu número de saídas é igual ao de class labels. É treinável por padrão, mesmo com o resto do modelo congelado.
+Exemplo conceitual: model.out_head = torch.nn.Linear(in_features=768, out_features=2) — de 768 para 2 saídas, em vez de 768 para 50.257.
+
+classify_review
+Termo original: classify_review
+Tradução/equivalente: Classificação de textos novos
+Definição: Função que recebe um texto bruto, aplica o mesmo pré-processamento do SpamDataset e devolve "spam" ou "not spam".
+Função no modelo de linguagem: É o uso final do modelo: aplicar o classificador a mensagens que ele nunca viu.
+Relação com outros conceitos: Reúne tokenização, truncation, padding, last output token e argmax. Usa o max_length do conjunto de treino.
+Exemplo conceitual: "You are a winner you have been specially selected to receive $1000 cash or a $2000 award." → "spam". Atenção: no livro o context length é lido com pos_emb.weight.shape[1]; o correto é shape[0].
+
+Collate function
+Termo original: Collate function (custom_collate_fn)
+Tradução/equivalente: Função de agrupamento
+Definição: Função que recebe uma lista de exemplos individuais e os junta em um único batch pronto para o modelo.
+Função no modelo de linguagem: No instruction fine-tuning, a função padrão do DataLoader não basta: é preciso fazer padding por batch, criar os alvos deslocados e mascarar o padding.
+Relação com outros conceitos: A custom_collate_fn implementa dynamic padding e ignore_index e, opcionalmente, trunca em allowed_max_length. É ligada ao DataLoader via collate_fn, com functools.partial para fixar o device.
+Exemplo conceitual: Para as entradas [0, 1, 2, 3, 4], [5, 6] e [7, 8, 9], gera os alvos [1, 2, 3, 4, 50256], [6, 50256, -100, -100, -100] e [8, 9, 50256, -100, -100].
+
+Conversational performance
+Termo original: Conversational performance
+Tradução/equivalente: Desempenho conversacional
+Definição: Capacidade de um LLM de se comunicar de forma parecida com a humana, entendendo contexto, nuance e intenção.
+Função no modelo de linguagem: É o que se quer medir em um modelo com instruction fine-tuning: respostas relevantes e coerentes, consistência e adaptação a temas e estilos diferentes.
+Relação com outros conceitos: Não é bem capturado por benchmarks de múltipla escolha; por isso o livro privilegia human evaluation e avaliação automática por outro LLM.
+Exemplo conceitual: Responder "The author of 'Pride and Prejudice' is Jane Austen." quando a referência é só "Jane Austen." é correto e claro, mas o juiz desconta pontos pela redundância.
+
+DataFrame
+Termo original: pandas DataFrame
+Tradução/equivalente: Tabela de dados do pandas
+Definição: Estrutura tabular da biblioteca pandas, com linhas e colunas nomeadas.
+Função no modelo de linguagem: É onde o dataset é carregado, inspecionado, balanceado e dividido antes de virar tensores do PyTorch.
+Relação com outros conceitos: Alimenta create_balanced_dataset e random_split. É salvo em CSV, que o SpamDataset lê de volta.
+Exemplo conceitual: pd.read_csv(data_file_path, sep="\t", header=None, names=["Label", "Text"]) gera uma tabela de 5.572 linhas e duas colunas.
+
+Dataset e DataLoader
+Termo original: Dataset and DataLoader (torch.utils.data)
+Tradução/equivalente: Conjunto de dados e carregador do PyTorch
+Definição: Duas classes do PyTorch: Dataset define como acessar cada exemplo, por __getitem__ e __len__; DataLoader agrupa os exemplos em batches.
+Função no modelo de linguagem: Separam a lógica de preparação dos dados do training loop, que só consome batches prontos.
+Relação com outros conceitos: SpamDataset herda de Dataset. Os três DataLoader do capítulo diferem em shuffle e drop_last: ligados no treino, desligados na validação e no teste.
+Exemplo conceitual: Com batch size 8: 130 batches de treino, 19 de validação e 38 de teste; cada batch de entrada tem forma [8, 120] e o de rótulos, [8].
+
+Differentiable function
+Termo original: Differentiable function
+Tradução/equivalente: Função diferenciável
+Definição: Função cujo gradiente pode ser calculado, condição para ser otimizada por backpropagation.
+Função no modelo de linguagem: Explica por que o treinamento não maximiza a accuracy diretamente: contar acertos é uma operação em degraus, sem gradiente útil.
+Relação com outros conceitos: A accuracy não é diferenciável; o cross entropy loss é. Por isso o loss funciona como proxy da accuracy.
+Exemplo conceitual: Mudar levemente um peso quase nunca muda o número de acertos, então o gradiente da accuracy é zero; o loss, ao contrário, varia continuamente.
+
+Dynamic padding
+Termo original: Dynamic padding (padding per batch)
+Tradução/equivalente: Preenchimento dinâmico
+Definição: Padding feito separadamente em cada batch, completando as sequências só até o tamanho da maior daquele batch, e não do dataset inteiro.
+Função no modelo de linguagem: Reduz o padding desnecessário e, com isso, o cálculo desperdiçado — batches de textos curtos ficam curtos.
+Relação com outros conceitos: Evolui o padding do Cap. 6, que usava o tamanho da maior mensagem do dataset. É implementado pela collate function.
+Exemplo conceitual: Os batches de treino do Cap. 7 têm tamanhos diferentes: [8, 61], [8, 76], [8, 73]. No Cap. 6, todos tinham [8, 120].
+
+Evaluation dataset
+Termo original: Evaluation dataset (held-out test set)
+Tradução/equivalente: Conjunto de avaliação
+Definição: Dados separados do treinamento e reservados para medir o desempenho do modelo em exemplos que ele nunca viu.
+Função no modelo de linguagem: Dá a estimativa honesta de como o modelo vai se sair no uso real. Separa-se em validação, que guia ajustes durante o desenvolvimento, e teste, usado só no fim.
+Relação com outros conceitos: Completa o training set. No Cap. 6, o teste é medido por classification accuracy; no Cap. 7, por response evaluation.
+Exemplo conceitual: Cap. 6: 300 mensagens de teste, com accuracy final de 95,67%. Cap. 7: 110 instruções de teste, cujas respostas recebem nota média de 50,32 do Llama 3.
+
+Fine-tuning
+Termo original: Fine-tuning
+Tradução/equivalente: Ajuste fino
+Definição: Treinamento adicional de um modelo já pré-treinado, com dados específicos, para adaptá-lo a uma tarefa ou a um comportamento desejado.
+Função no modelo de linguagem: É o estágio 3 do plano do livro. Converte o foundation model, que só sabe continuar textos, em algo útil para uma aplicação: um classificador (Cap. 6) ou um assistente que segue instruções (Cap. 7).
+Relação com outros conceitos: Parte dos pretrained weights e é uma forma de transfer learning. Divide-se em classification fine-tuning e instruction fine-tuning, ambos casos de supervised fine-tuning. Usa o mesmo cross entropy loss e o mesmo otimizador AdamW do pretraining.
+Exemplo conceitual: Cap. 6: 5 epochs com learning rate 5e-5 levam a accuracy de teste de 48,75% para 95,67%. Cap. 7: 2 epochs, também com 5e-5, levam o loss de treino de 3,826 para cerca de 0,30.
+
+format_input
+Termo original: format_input
+Tradução/equivalente: Formatação da entrada
+Definição: Função que converte uma entrada do instruction dataset em texto no formato do prompt template Alpaca.
+Função no modelo de linguagem: Garante que todas as instruções cheguem ao modelo no mesmo formato, tanto no treino quanto na avaliação.
+Relação com outros conceitos: Implementa o prompt template. É usada pelo InstructionDataset, pela response extraction e pelo prompt enviado ao avaliador.
+Exemplo conceitual: Monta "Below is an instruction that describes a task..." seguido de "### Instruction:" e, só se houver entrada, "### Input:". O "### Response:" é acrescentado depois.
+
+Frozen layers
+Termo original: Frozen layers (freezing)
+Tradução/equivalente: Camadas congeladas
+Definição: Camadas cujos parâmetros foram tornados não treináveis, de modo que o otimizador não os altere durante o fine-tuning.
+Função no modelo de linguagem: Preservam o conhecimento adquirido no pretraining e reduzem o custo do ajuste, já que menos gradientes precisam ser calculados.
+Relação com outros conceitos: São criadas com requires_grad = False e são o complemento dos trainable parameters. São a base do fine-tuning de camadas selecionadas.
+Exemplo conceitual: No Cap. 6 ficam congelados 11 dos 12 transformer blocks e as camadas de embedding: for param in model.parameters(): param.requires_grad = False, e depois só o fim do modelo é liberado. No Cap. 7, nenhuma camada é congelada.
+
+generate_model_scores
+Termo original: generate_model_scores
+Tradução/equivalente: Geração das notas do modelo
+Definição: Função que percorre o test set e pede ao Llama 3 uma nota inteira de 0 a 100 para cada resposta do modelo ajustado.
+Função no modelo de linguagem: Transforma a response evaluation em um número único, a média, que permite comparar modelos e configurações de treino.
+Relação com outros conceitos: Usa query_model. O prompt termina com "Respond with the integer number only." para que a resposta possa ser convertida em inteiro; as que falham na conversão são descartadas.
+Exemplo conceitual: Nas 110 respostas de teste, em cerca de 1 minuto num MacBook Air M3: 110 notas válidas, média 50,32. Como o Ollama não é totalmente determinístico, o livro sugere repetir e tirar a média.
+
+Ham
+Termo original: Ham
+Tradução/equivalente: Mensagem legítima
+Definição: Termo usado em filtragem de spam para as mensagens legítimas, ou seja, que não são spam.
+Função no modelo de linguagem: É uma das duas classes do dataset do capítulo, mapeada para o rótulo 0.
+Relação com outros conceitos: Forma par com spam (rótulo 1). É a classe majoritária, que causa o class imbalance.
+Exemplo conceitual: "Hey, just wanted to check if we're still on for dinner tonight? Let me know!" é um exemplo de ham, e o modelo ajustado a classifica como "not spam".
+
+Human evaluation
+Termo original: Human evaluation (human preference comparison)
+Tradução/equivalente: Avaliação humana
+Definição: Avaliação em que pessoas leem as respostas e as pontuam, ou escolhem entre respostas de modelos diferentes.
+Função no modelo de linguagem: Dá a medida mais fiel de qualidade percebida, mas é lenta e trabalhosa em escala.
+Relação com outros conceitos: É uma das três formas de response evaluation. O LMSYS Chatbot Arena compara modelos por preferência humana. O livro a usa em pequena escala e a substitui pela avaliação automática.
+Exemplo conceitual: O livro compara à mão as três primeiras respostas de teste; ler e pontuar as 1.100 entradas exigiria esforço considerável.
+
+Hyperparameters
+Termo original: Hyperparameters
+Tradução/equivalente: Hiperparâmetros
+Definição: Configurações definidas antes do treinamento, que o modelo não aprende sozinho.
+Função no modelo de linguagem: Determinam como o treinamento acontece e são ajustados olhando o desempenho no validation set.
+Relação com outros conceitos: Incluem learning rate, weight decay, número de epochs, batch size e drop_rate. Ajustá-los na validação é o que costuma deixar a validação um pouco acima do teste.
+Exemplo conceitual: No fine-tuning do capítulo: lr=5e-5, weight_decay=0.1, num_epochs=5, batch_size=8, drop_rate=0.0.
+
+ignore_index
+Termo original: ignore_index (-100)
+Tradução/equivalente: Índice ignorado
+Definição: Valor de alvo que a função cross_entropy do PyTorch desconsidera no cálculo do loss; por padrão, -100.
+Função no modelo de linguagem: Impede que os tokens de padding pesem no loss, de modo que só o conteúdo real influencie o aprendizado.
+Relação com outros conceitos: É aplicado pela collate function a todos os tokens de padding do alvo, menos o primeiro, que fica para o modelo aprender a encerrar a resposta. Também é usado no instruction masking.
+Exemplo conceitual: Loss com 2 alvos: 1,1269. Com um terceiro alvo válido: 0,7936. Com o terceiro alvo igual a -100: de novo 1,1269 — o terceiro foi ignorado.
+
+Instruction dataset
+Termo original: Instruction dataset
+Tradução/equivalente: Conjunto de dados de instruções
+Definição: Coleção de exemplos em que cada item traz uma instrução, uma entrada opcional e a resposta desejada.
+Função no modelo de linguagem: É o insumo do instruction fine-tuning. A qualidade e a variedade das instruções determinam o que o modelo aprende a fazer.
+Relação com outros conceitos: É formatado por um prompt template, carregado pelo InstructionDataset e agrupado em batches por uma collate function. Alpaca é um exemplo público bem maior.
+Exemplo conceitual: O dataset do livro é um JSON de 204 KB com 1.100 entradas, como {"instruction": "Identify the correct spelling of the following word.", "input": "Ocassion", "output": "The correct spelling is 'Occasion.'"}. Dividido em 85/5/10%: 935 para treino, 55 para validação e 110 para teste.
+
+Instruction fine-tuning
+Termo original: Instruction fine-tuning (supervised instruction fine-tuning)
+Tradução/equivalente: Ajuste fino por instruções
+Definição: Fine-tuning em que o modelo é treinado com pares de instrução e resposta desejada, para aprender a entender e executar pedidos em linguagem natural.
+Função no modelo de linguagem: É uma das principais técnicas por trás de chatbots e assistentes pessoais. Transforma um modelo que só completa texto em um que responde ao que lhe pedem.
+Relação com outros conceitos: Opõe-se ao classification fine-tuning: mais versátil, porém exige mais dados e computação. Usa um instruction dataset formatado por um prompt template e reaproveita o training loop do pretraining.
+Exemplo conceitual: Antes do ajuste, o GPT-2 medium apenas repete a frase "The chef cooks the meal every day."; depois de 2 epochs, converte-a para a voz passiva: "The meal is cooked every day by the chef."
+
+Instruction masking
+Termo original: Instruction masking
+Tradução/equivalente: Mascaramento da instrução
+Definição: Técnica de substituir por -100 os tokens-alvo da instrução, para que o loss seja calculado só sobre a resposta.
+Função no modelo de linguagem: Faz o modelo se concentrar em gerar boas respostas, em vez de decorar instruções, o que pode reduzir overfitting.
+Relação com outros conceitos: Usa ignore_index. É opcional e controversa: um estudo de Shi et al. (2024) mostrou que não mascarar a instrução beneficia o desempenho. O livro não aplica e propõe o teste no Exercício 7.2.
+Exemplo conceitual: Os alvos de "Below is an instruction ... ### Response: Great results were achieved by the team." viram [-100, -100, -100, ..., 13, 50256]: só a resposta e o fim de texto contam.
+
+InstructionDataset
+Termo original: InstructionDataset
+Tradução/equivalente: Dataset de instruções
+Definição: Classe derivada de Dataset que formata cada entrada com o prompt template e já a tokeniza na construção.
+Função no modelo de linguagem: Prepara o instruction dataset para ser consumido pelos data loaders.
+Relação com outros conceitos: É o equivalente do SpamDataset do Cap. 6, mas não faz padding: isso fica para a collate function, por batch.
+Exemplo conceitual: Para cada entrada, concatena format_input(entry) com "\n\n### Response:\n" + entry["output"] e guarda tokenizer.encode do texto completo.
+
+Instruction–response pair
+Termo original: Instruction–response pair (instruction, input, output)
+Tradução/equivalente: Par instrução–resposta
+Definição: Unidade do instruction dataset: uma instrução, uma entrada opcional e a resposta desejada.
+Função no modelo de linguagem: É o exemplo supervisionado do instruction fine-tuning: mostra ao modelo o que fazer e o que responder.
+Relação com outros conceitos: Compõe o instruction dataset e é formatado por format_input. O campo input pode vir vazio, e então a seção "### Input:" é omitida.
+Exemplo conceitual: {"instruction": "What is an antonym of 'complicated'?", "input": "", "output": "An antonym of 'complicated' is 'simple'."}
+
+Last output token
+Termo original: Last output token
+Tradução/equivalente: Último token de saída
+Definição: A linha da saída do modelo que corresponde ao último token da sequência de entrada.
+Função no modelo de linguagem: É a única posição usada na classificação, porque concentra informação da mensagem inteira.
+Relação com outros conceitos: Consequência direta da causal attention mask (Cap. 3): cada token só vê os anteriores, e o último é o único que vê todos. É selecionado com [:, -1, :].
+Exemplo conceitual: Para "Do you have time", a saída tem forma [1, 4, 2]; o último token vale [-3,5983; 3,9902], e só ele entra no loss e na accuracy.
+
+Model capacity
+Termo original: Model capacity
+Tradução/equivalente: Capacidade do modelo
+Definição: Quantidade de padrões que um modelo consegue aprender e reter, ligada principalmente ao número de parâmetros.
+Função no modelo de linguagem: Explica a troca do GPT-2 small pelo medium no Cap. 7: modelos pequenos não têm capacidade para os padrões sutis exigidos por seguir instruções com qualidade.
+Relação com outros conceitos: Relaciona-se aos GPT-2 model sizes do Cap. 5. Usar um modelo pré-treinado maior é uma das estratégias que o livro sugere para melhorar a nota de response evaluation.
+Exemplo conceitual: Duas epochs de instruction fine-tuning: GPT-2 small leva 5,74 minutos num MacBook Air M3 e 0,39 numa A100; GPT-2 medium leva 15,78 e 0,86 minutos.
+
+Ollama
+Termo original: Ollama
+Tradução/equivalente: Ollama
+Definição: Aplicativo de código aberto para rodar LLMs localmente, construído sobre a biblioteca llama.cpp, escrita em C/C++.
+Função no modelo de linguagem: Roda o Llama 3 8B usado como avaliador das respostas. Serve só para inferência: não treina nem faz fine-tuning.
+Relação com outros conceitos: É acessado via linha de comando (ollama run llama3, com ollama serve rodando) ou por sua API REST, usada por query_model.
+Exemplo conceitual: O Llama 3 8B ocupa 4,7 GB e precisa de cerca de 16 GB de RAM; o phi3, de 3,8B, precisa de cerca de 8 GB. Atenção: o livro escreve "ollama run llama3" ao sugerir o phi3 — o comando certo é ollama run phi3.
+
+Output nodes
+Termo original: Output nodes
+Tradução/equivalente: Nós de saída
+Definição: As unidades da última camada do modelo; cada uma produz um valor da saída.
+Função no modelo de linguagem: Seu número define o que o modelo pode responder: um por token na geração de texto, um por classe na classificação.
+Relação com outros conceitos: São determinados pelo out_features da classification head. O livro usa um nó por classe, embora a classificação binária pudesse usar um só, com outra loss function.
+Exemplo conceitual: Geração de texto: 50.257 nós. Spam: 2 nós. Uma tarefa com três tipos de notícia, como tecnologia, esportes e política: 3 nós.
+
+Padding
+Termo original: Padding / padding token (pad_token_id)
+Tradução/equivalente: Preenchimento / token de preenchimento
+Definição: Acrescentar um token neutro ao fim das sequências mais curtas até que todas tenham o mesmo tamanho.
+Função no modelo de linguagem: Permite agrupar mensagens de tamanhos diferentes no mesmo batch sem descartar conteúdo.
+Relação com outros conceitos: É a alternativa à truncation. Usa o <|endoftext|> do Cap. 2 como token de preenchimento, de ID 50256 — o mesmo que serve de eos_id (Cap. 5).
+Exemplo conceitual: "This is the first text message" vira [1212, 318, 262, 717, 2420, 3275] e, completada até o tamanho da maior, recebe 50256 repetido no fim.
+
+Parameter-efficient fine-tuning
+Termo original: Parameter-efficient fine-tuning (LoRA)
+Tradução/equivalente: Ajuste fino eficiente em parâmetros
+Definição: Família de técnicas que ajustam só uma pequena quantidade de parâmetros extras, em vez de todos os pesos do modelo. LoRA (low-rank adaptation) é a mais conhecida.
+Função no modelo de linguagem: Torna o fine-tuning de modelos grandes viável em hardware modesto, com menos memória e tempo.
+Relação com outros conceitos: Reduz drasticamente os trainable parameters. É uma alternativa mais sofisticada às frozen layers. LoRA é detalhada no apêndice E.
+Exemplo conceitual: O Exercício 7.4 propõe refazer o instruction fine-tuning do capítulo com LoRA e comparar tempo de treino e desempenho.
+
+Preference fine-tuning
+Termo original: Preference fine-tuning
+Tradução/equivalente: Ajuste fino por preferências
+Definição: Etapa opcional, posterior ao instruction fine-tuning, que ajusta o modelo para se alinhar melhor às preferências dos usuários.
+Função no modelo de linguagem: Refina o estilo e a qualidade das respostas além do que pares de instrução e resposta ensinam.
+Relação com outros conceitos: Vem depois do instruction fine-tuning. Não é implementada no livro; o repositório traz um exemplo com DPO.
+Exemplo conceitual: O material extra está na pasta 04_preference-tuning-with-dpo do repositório do livro.
+
+Pretrained weights
+Termo original: Pretrained weights
+Tradução/equivalente: Pesos pré-treinados
+Definição: Parâmetros de um modelo já treinado em um grande corpus, carregados como ponto de partida em vez de pesos aleatórios.
+Função no modelo de linguagem: São o conhecimento geral de linguagem que o fine-tuning reaproveita. Sem eles, os poucos dados dos Caps. 6 e 7 não bastariam para ensinar nada ao modelo.
+Relação com outros conceitos: São obtidos com download_and_load_gpt2 e copiados com load_weights_into_gpt (Cap. 5). São a base do transfer learning e o ponto de partida de todo fine-tuning.
+Exemplo conceitual: Cap. 6: GPT-2 small, de 124M parâmetros. Cap. 7: GPT-2 medium, de 355M — o arquivo de pesos tem cerca de 1,42 GB, perto de três vezes o do modelo pequeno.
+
+Prompt template
+Termo original: Prompt template / prompt style
+Tradução/equivalente: Modelo de prompt
+Definição: Formato fixo usado para apresentar cada instrução, entrada e resposta ao modelo durante o treino e o uso.
+Função no modelo de linguagem: Ensina ao modelo onde termina o pedido e onde começa a resposta. Usar o mesmo formato no treino e na inferência é essencial.
+Relação com outros conceitos: É implementado por format_input. O livro usa o estilo Alpaca e cita o Phi-3, da Microsoft, como alternativa (Exercício 7.1).
+Exemplo conceitual: Alpaca: seções "### Instruction:", "### Input:" e "### Response:". Phi-3: marcadores <|user|> e <|assistant|>, mais simples.
+
+query_model
+Termo original: query_model
+Tradução/equivalente: Consulta ao modelo
+Definição: Função que envia um prompt à API REST local do Ollama e devolve o texto da resposta.
+Função no modelo de linguagem: Permite usar o Llama 3 como avaliador de dentro do Python.
+Relação com outros conceitos: É usada por generate_model_scores. Fixa opções para respostas reprodutíveis: seed 123, temperature 0 e janela de contexto de 2.048 tokens.
+Exemplo conceitual: query_model("What do Llamas eat?", "llama3") faz um POST para http://localhost:11434/api/chat e devolve a explicação do Llama 3 sobre a dieta das lhamas.
+
+random_split
+Termo original: random_split
+Tradução/equivalente: Divisão aleatória
+Definição: Função do capítulo que embaralha o DataFrame e o divide em treino, validação e teste nas proporções informadas.
+Função no modelo de linguagem: Garante que o modelo seja avaliado em mensagens que não viu, e que as três partes tenham a mesma distribuição.
+Relação com outros conceitos: Produz o training set, o validation set e o test set. Usa random_state para que a divisão seja reproduzível.
+Exemplo conceitual: random_split(balanced_df, 0.7, 0.1) divide as 1.494 mensagens em 1.045 para treino, 149 para validação e 300 para teste.
+
+requires_grad
+Termo original: requires_grad
+Tradução/equivalente: Requer gradiente
+Definição: Atributo de cada parâmetro do PyTorch que indica se seus gradientes devem ser calculados e, portanto, se ele será atualizado no treinamento.
+Função no modelo de linguagem: É o interruptor que define quais partes do modelo mudam no fine-tuning.
+Relação com outros conceitos: Implementa as frozen layers. Camadas novas, como a classification head, já nascem com requires_grad = True.
+Exemplo conceitual: for param in model.trf_blocks[-1].parameters(): param.requires_grad = True — reativa só o último dos 12 transformer blocks.
+
+Response evaluation
+Termo original: Response evaluation
+Tradução/equivalente: Avaliação de respostas
+Definição: Medida da qualidade das respostas geradas por um modelo com instruction fine-tuning, comparando-as com as respostas de referência do dataset.
+Função no modelo de linguagem: Substitui a accuracy quando a saída é texto livre: não há uma resposta única certa, então é preciso julgar correção, relevância e clareza.
+Relação com outros conceitos: Começa com response extraction. Pode ser feita por human evaluation, por benchmarks como o MMLU ou de forma automática, com um LLM avaliador — a abordagem do livro, inspirada no AlpacaEval.
+Exemplo conceitual: O Llama 3 8B dá notas de 0 a 100: "as fast as a bullet" recebe 85, "cumulus cloud" (o certo era cumulonimbus) recebe 40, e uma resposta correta sobre Jane Austen recebe 95. Média nas 110 respostas de teste: 50,32.
+
+Response extraction
+Termo original: Response extraction
+Tradução/equivalente: Extração da resposta
+Definição: Separar, do texto gerado, só a parte que o modelo escreveu, descartando a instrução que ele recebeu.
+Função no modelo de linguagem: É necessária porque generate devolve entrada e saída concatenadas. Sem isso, a avaliação julgaria também o texto da instrução.
+Relação com outros conceitos: É o primeiro passo da response evaluation. As respostas extraídas são gravadas no JSON instruction-data-with-response.json, no campo model_response.
+Exemplo conceitual: response_text = generated_text[len(input_text):].replace("### Response:", "").strip()
+
+Selected-layer fine-tuning
+Termo original: Fine-tuning selected layers vs. all layers
+Tradução/equivalente: Ajuste fino de camadas selecionadas
+Definição: Estratégia de ajustar só algumas camadas de um modelo pré-treinado, mantendo as demais congeladas.
+Função no modelo de linguagem: Aproveita o fato de que as camadas inferiores guardam conhecimento geral da linguagem e as superiores, padrões mais específicos. Ajustar só as superiores costuma bastar e custa menos.
+Relação com outros conceitos: Usa frozen layers e requires_grad. O Exercício 6.2 propõe comparar com o ajuste do modelo inteiro.
+Exemplo conceitual: No capítulo ficam treináveis a classification head, a LayerNorm final e o último transformer block; os outros 11 blocos e as embeddings ficam congelados.
+
+SMS Spam Collection
+Termo original: SMS Spam Collection
+Tradução/equivalente: Coleção de SMS rotulados como spam
+Definição: Dataset público da UCI com mensagens de texto de celular rotuladas como spam ou ham.
+Função no modelo de linguagem: É o dataset de exemplo do capítulo, escolhido por ser pequeno, real e fácil de entender.
+Relação com outros conceitos: É um dataset com class labels, ao contrário dos unlabeled data do pretraining (Cap. 5). Exige undersampling por causa do class imbalance.
+Exemplo conceitual: 5.572 mensagens no arquivo SMSSpamCollection.tsv; depois do balanceamento, 1.494.
+
+SpamDataset
+Termo original: SpamDataset
+Tradução/equivalente: Dataset de spam
+Definição: Classe derivada de Dataset que lê um CSV, codifica os textos, aplica truncation e padding e devolve pares de token IDs e rótulo.
+Função no modelo de linguagem: Converte as mensagens em tensores de tamanho uniforme, prontos para serem agrupados em batches.
+Relação com outros conceitos: Herda de torch.utils.data.Dataset. Os conjuntos de validação e teste usam o max_length do de treino.
+Exemplo conceitual: SpamDataset(csv_file="train.csv", max_length=None, tokenizer=tokenizer) descobre sozinho que a maior mensagem tem 120 tokens.
+
+Supervised fine-tuning
+Termo original: Supervised fine-tuning (SFT)
+Tradução/equivalente: Ajuste fino supervisionado
+Definição: Fine-tuning feito com dados supervisionados: cada exemplo traz a entrada e a resposta correta, fornecida por alguém.
+Função no modelo de linguagem: É o tipo de ajuste usado nos dois capítulos. O modelo aprende comparando sua saída com um rótulo, em vez de tirar o alvo do próprio texto como no pretraining.
+Relação com outros conceitos: Opõe-se ao pretraining em unlabeled data (Cap. 5). Abrange o classification fine-tuning, com class labels, e o instruction fine-tuning, com pares de instrução e resposta.
+Exemplo conceitual: O modelo do Cap. 7 é salvo como "gpt2-medium355M-sft.pth" — o sufixo sft é a sigla de supervised fine-tuning.
+
+Text completion
+Termo original: Text completion
+Tradução/equivalente: Completação de texto
+Definição: Capacidade de continuar um fragmento de texto, que é o que um modelo apenas pré-treinado sabe fazer.
+Função no modelo de linguagem: Mostra o limite do pretraining: o modelo escreve frases plausíveis, mas não entende pedidos como "corrija a gramática" ou "passe para a voz passiva".
+Relação com outros conceitos: É o comportamento do base model. O instruction fine-tuning é o que o leva da completação ao seguimento de instruções.
+Exemplo conceitual: Pedindo para converter "The chef cooks the meal every day." para a voz passiva, o GPT-2 medium pré-treinado só repete a frase e parte da instrução.
+
+train_classifier_simple
+Termo original: train_classifier_simple
+Tradução/equivalente: Função de treinamento do classificador
+Definição: Versão de train_model_simple adaptada para classificação: conta exemplos vistos em vez de tokens e mede a accuracy ao fim de cada epoch, em vez de gerar texto.
+Função no modelo de linguagem: É a rotina que efetivamente faz o fine-tuning do classificador de spam.
+Relação com outros conceitos: Reaproveita calc_loss_batch (ajustada para o último token), evaluate_model e o optimizer do Cap. 5, e acrescenta calc_accuracy_loader.
+Exemplo conceitual: Com AdamW (lr 5e-5), 5 epochs, eval_freq 50 e eval_iter 5: 5,65 minutos; loss de treino de 2,153 para 0,083.
+
+Trainable parameters
+Termo original: Trainable parameters
+Tradução/equivalente: Parâmetros treináveis
+Definição: Os parâmetros que o otimizador efetivamente atualiza durante o treinamento — aqueles com requires_grad = True.
+Função no modelo de linguagem: Definem o tamanho real do ajuste: quanto menos parâmetros treináveis, mais barato o fine-tuning e menor o risco de apagar o que o modelo aprendeu no pretraining.
+Relação com outros conceitos: São o complemento das frozen layers e são controlados por requires_grad. A técnica LoRA reduz drasticamente seu número.
+Exemplo conceitual: Cap. 6: treináveis só a classification head, a LayerNorm final e o último transformer block — 7.090.946 de 124.441.346 parâmetros, cerca de 5,7%. Contagem: sum(p.numel() for p in model.parameters() if p.requires_grad). No Cap. 7, todos são treináveis.
+
+Training batch
+Termo original: Training batch
+Tradução/equivalente: Lote de treinamento
+Definição: Grupo de exemplos processados juntos em um único passo de treinamento, organizados em um tensor de entradas e um de alvos.
+Função no modelo de linguagem: Permite paralelizar o cálculo e estabilizar a atualização dos pesos. Cada passo do training loop consome um training batch.
+Relação com outros conceitos: Retoma os batches do Cap. 2. No Cap. 6 é montado pelo DataLoader padrão; no Cap. 7, por uma collate function própria, com dynamic padding e ignore_index nos alvos.
+Exemplo conceitual: Cap. 6: todos os batches têm forma [8, 120] e os rótulos, [8]. Cap. 7: o tamanho varia de batch para batch — [8, 61], [8, 76], [8, 73] —, sempre com entradas e alvos da mesma forma.
+
+Transfer learning
+Termo original: Transfer learning
+Tradução/equivalente: Aprendizado por transferência
+Definição: Estratégia de reaproveitar o que um modelo aprendeu em uma tarefa para resolver outra, em vez de treiná-lo do zero.
+Função no modelo de linguagem: Explica por que o fine-tuning funciona com tão poucos dados: o modelo já traz da previsão do próximo token um conhecimento amplo de vocabulário, gramática e significado, e só precisa aprender a tarefa nova.
+Relação com outros conceitos: O fine-tuning é a forma de transfer learning usada no livro. Depende dos pretrained weights; frozen layers e o fine-tuning de camadas selecionadas controlam quanto do conhecimento original é mantido intacto.
+Exemplo conceitual: Com apenas 1.045 mensagens de treino, o classificador de spam chega a 95,67% de accuracy no teste — algo inviável para um modelo de 124M parâmetros começando de pesos aleatórios.
+
+Truncation
+Termo original: Truncation
+Tradução/equivalente: Truncamento
+Definição: Cortar uma sequência de token IDs para que não passe de um tamanho máximo.
+Função no modelo de linguagem: Evita que uma entrada ultrapasse o context length do modelo, ou o tamanho padrão definido para o batch.
+Relação com outros conceitos: É a alternativa ao padding para igualar tamanhos. No capítulo, os dois convivem: trunca-se o que passa de max_length e completa-se o resto.
+Exemplo conceitual: encoded_text[:self.max_length] — na validação e no teste, qualquer mensagem com mais de 120 tokens é cortada nesse tamanho.
+
+Undersampling
+Termo original: Undersampling
+Tradução/equivalente: Subamostragem
+Definição: Técnica de balanceamento que reduz a classe majoritária, sorteando uma amostra dela do mesmo tamanho da classe minoritária.
+Função no modelo de linguagem: Corrige o class imbalance de forma simples e ainda diminui o dataset, o que acelera o fine-tuning.
+Relação com outros conceitos: É implementada em create_balanced_dataset. O custo é descartar exemplos da classe majoritária.
+Exemplo conceitual: Das 4.825 mensagens ham, sorteiam-se 747 para igualar às 747 de spam: 4.078 mensagens ficam de fora.
+
